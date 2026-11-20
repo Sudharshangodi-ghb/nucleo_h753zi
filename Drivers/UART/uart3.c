@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Sudharshan Reddy Godi
+ * Copyright (c) 2026 Eximietas Software Pvt Limited
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -7,13 +7,19 @@
 #include "uart3.h"
 
 #include "stm32h753xx.h"
+#include <stddef.h>
 
 /* USART3: PD8 TX, PD9 RX, alternate function 7. */
 #define UART3_BAUDRATE 115200U
 #define UART3_CLOCK_HZ 64000000U
 
-void Uart3_Init(void)
+static bool uart3_initialized;
+
+/* Configures clocks, GPIO alternate functions, and the USART3 baud-rate register. */
+bool Uart3_Init(void)
 {
+    uart3_initialized = false;
+
     /* Enable GPIOD and USART3 peripheral clocks. */
     RCC->AHB4ENR |= RCC_AHB4ENR_GPIODEN;
     RCC->APB1LENR |= RCC_APB1LENR_USART3EN;
@@ -44,6 +50,18 @@ void Uart3_Init(void)
                   / UART3_BAUDRATE;
 
     USART3->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE;
+    uart3_initialized = (USART3->CR1 & USART_CR1_UE) != 0U;
+    return uart3_initialized;
+}
+
+void Uart3_GetStatus(Uart3_Status *status)
+{
+    if (status == NULL)
+    {
+        return;
+    }
+
+    status->initialized = uart3_initialized;
 }
 
 void Uart3_SendChar(char data)

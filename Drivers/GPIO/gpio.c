@@ -1,77 +1,88 @@
 /*
- * Copyright (c) 2026 Sudharshan Reddy Godi
+ * Copyright (c) 2026 Eximietas Software Pvt Limited
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "gpio.h"
 
-static void Gpio_EnablePortClock(GPIO_TypeDef *port)
+/* Maps an STM32H7 GPIO peripheral instance to its AHB4 clock-enable bit. */
+static bool Gpio_EnablePortClock(GPIO_TypeDef *port)
 {
+    uint32_t clock_enable_bit = 0U;
+
     if (port == GPIOA)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOAEN;
     }
     else if (port == GPIOB)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOBEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOBEN;
     }
     else if (port == GPIOC)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOCEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOCEN;
     }
     else if (port == GPIOD)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIODEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIODEN;
     }
     else if (port == GPIOE)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOEEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOEEN;
     }
     else if (port == GPIOF)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOFEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOFEN;
     }
     else if (port == GPIOG)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOGEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOGEN;
     }
     else if (port == GPIOH)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOHEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOHEN;
     }
 #ifdef GPIOI
     else if (port == GPIOI)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOIEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOIEN;
     }
 #endif
 #ifdef GPIOJ
     else if (port == GPIOJ)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOJEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOJEN;
     }
 #endif
 #ifdef GPIOK
     else if (port == GPIOK)
     {
-        RCC->AHB4ENR |= RCC_AHB4ENR_GPIOKEN;
+        clock_enable_bit = RCC_AHB4ENR_GPIOKEN;
     }
 #endif
+    else
+    {
+        return false;
+    }
 
+    RCC->AHB4ENR |= clock_enable_bit;
     (void)RCC->AHB4ENR;
+    return (RCC->AHB4ENR & clock_enable_bit) != 0U;
 }
 
-void Gpio_Init(GPIO_TypeDef *port, uint32_t pin,
+bool Gpio_Init(GPIO_TypeDef *port, uint32_t pin,
                GpioMode mode, GpioOutputType output_type,
                GpioPull pull)
 {
-    if (port == NULL || pin > 15U)
+    if (port == NULL || pin > 15U ||
+        mode > GPIO_MODE_ANALOG ||
+        output_type > GPIO_OPEN_DRAIN ||
+        pull > GPIO_PULL_DOWN ||
+        !Gpio_EnablePortClock(port))
     {
-        return;
+        return false;
     }
-
-    Gpio_EnablePortClock(port);
 
     uint32_t pin_position = pin * 2U;
 
@@ -86,6 +97,7 @@ void Gpio_Init(GPIO_TypeDef *port, uint32_t pin,
 
     port->OSPEEDR &= ~(3U << pin_position);
     port->OSPEEDR |= (3U << pin_position);
+    return true;
 }
 
 void Gpio_Write(GPIO_TypeDef *port, uint32_t pin, bool high)

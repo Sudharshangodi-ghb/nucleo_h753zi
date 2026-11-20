@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Sudharshan Reddy Godi
+ * Copyright (c) 2026 Eximietas Software Pvt Limited
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -34,8 +34,9 @@ typedef enum
     GPIO_OPEN_DRAIN = 1
 } GpioOutputType;
 
-/* Enables the port clock and configures the selected GPIO mode. */
-void Gpio_Init(GPIO_TypeDef *port, uint32_t pin,
+/* Enables the port clock and configures one pin.
+ * Returns false for an invalid port, pin, mode, or enumeration value. */
+bool Gpio_Init(GPIO_TypeDef *port, uint32_t pin,
                GpioMode mode, GpioOutputType output_type,
                GpioPull pull);
 
